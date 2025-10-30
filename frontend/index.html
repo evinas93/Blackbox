@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Content Repurposer AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-blue-50 min-h-screen">
+    <div class="container mx-auto px-4 py-12 max-w-4xl">
+
+        <!-- Hero -->
+        <div class="text-center mb-12">
+            <h1 class="text-5xl font-bold text-gray-900 mb-4">
+                📝 Content Repurposer
+            </h1>
+            <p class="text-xl text-gray-600">
+                Turn any blog post into Twitter threads, LinkedIn posts, and newsletters in seconds
+            </p>
+        </div>
+
+        <!-- Input Form -->
+        <div class="bg-white rounded-2xl shadow-xl p-8 mb-8">
+            <div class="flex gap-4">
+                <input
+                    type="url"
+                    id="urlInput"
+                    placeholder="https://example.com/blog-post"
+                    class="flex-1 px-6 py-4 text-lg border-2 border-gray-300 rounded-xl focus:border-purple-500 focus:outline-none"
+                    required
+                />
+                <button
+                    onclick="repurpose()"
+                    id="submitBtn"
+                    class="px-8 py-4 bg-gradient-to-r from-purple-600 to-blue-600 text-white text-lg font-semibold rounded-xl hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                    Repurpose ✨
+                </button>
+            </div>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loading" class="hidden text-center py-12">
+            <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
+            <p class="mt-4 text-gray-600">AI is working its magic...</p>
+        </div>
+
+        <!-- Results -->
+        <div id="results" class="hidden space-y-6">
+
+            <!-- Twitter Thread -->
+            <div class="bg-white rounded-2xl shadow-lg p-8">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-2xl font-bold text-gray-900">🐦 Twitter Thread</h2>
+                    <button onclick="copyToClipboard('twitter', event)" class="px-4 py-2 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition">
+                        Copy
+                    </button>
+                </div>
+                <div id="twitter" class="whitespace-pre-wrap text-gray-700 font-mono text-sm bg-gray-50 p-6 rounded-xl"></div>
+            </div>
+
+            <!-- LinkedIn Post -->
+            <div class="bg-white rounded-2xl shadow-lg p-8">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-2xl font-bold text-gray-900">💼 LinkedIn Post</h2>
+                    <button onclick="copyToClipboard('linkedin', event)" class="px-4 py-2 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition">
+                        Copy
+                    </button>
+                </div>
+                <div id="linkedin" class="whitespace-pre-wrap text-gray-700 bg-gray-50 p-6 rounded-xl"></div>
+            </div>
+
+            <!-- Email Newsletter -->
+            <div class="bg-white rounded-2xl shadow-lg p-8">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-2xl font-bold text-gray-900">📧 Email Newsletter</h2>
+                    <button onclick="copyToClipboard('email', event)" class="px-4 py-2 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition">
+                        Copy
+                    </button>
+                </div>
+                <div id="email" class="whitespace-pre-wrap text-gray-700 bg-gray-50 p-6 rounded-xl"></div>
+            </div>
+
+        </div>
+
+        <!-- Error State -->
+        <div id="error" class="hidden bg-red-50 border-2 border-red-200 rounded-xl p-6 text-red-700"></div>
+
+    </div>
+
+    <script>
+        async function repurpose() {
+            const url = document.getElementById('urlInput').value;
+
+            if (!url) {
+                showError('Please enter a URL');
+                return;
+            }
+
+            // Validate URL format
+            try {
+                new URL(url);
+            } catch (e) {
+                showError('Please enter a valid URL');
+                return;
+            }
+
+            // Show loading, hide results/error
+            document.getElementById('loading').classList.remove('hidden');
+            document.getElementById('results').classList.add('hidden');
+            document.getElementById('error').classList.add('hidden');
+            document.getElementById('submitBtn').disabled = true;
+
+            try {
+                // Call backend API - update this URL to your actual endpoint
+                const response = await fetch('http://localhost:5000/convert', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url: url })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+
+                // Display results - handles both flat and nested response structures
+                displayResults(data);
+
+                document.getElementById('loading').classList.add('hidden');
+                document.getElementById('results').classList.remove('hidden');
+
+            } catch (error) {
+                console.error('Error:', error);
+                showError('Failed to repurpose content. ' + error.message);
+            } finally {
+                document.getElementById('loading').classList.add('hidden');
+                document.getElementById('submitBtn').disabled = false;
+            }
+        }
+
+        function displayResults(data) {
+            // Handle Twitter - can be string, array, or object
+            const twitterContent = data.twitter
+                ? (typeof data.twitter === 'string' ? data.twitter : JSON.stringify(data.twitter, null, 2))
+                : 'No Twitter content generated';
+            document.getElementById('twitter').textContent = twitterContent;
+
+            // Handle LinkedIn - can be string or object with post_text
+            const linkedinContent = data.linkedin
+                ? (typeof data.linkedin === 'string' ? data.linkedin : data.linkedin.post_text || JSON.stringify(data.linkedin, null, 2))
+                : 'No LinkedIn content generated';
+            document.getElementById('linkedin').textContent = linkedinContent;
+
+            // Handle Email - can be string or object with subject_line and body_text
+            const emailContent = data.email
+                ? (typeof data.email === 'string' ? data.email :
+                   (data.email.subject_line && data.email.body_text
+                    ? `${data.email.subject_line}\n\n${data.email.body_text}`
+                    : JSON.stringify(data.email, null, 2)))
+                : 'No email content generated';
+            document.getElementById('email').textContent = emailContent;
+        }
+
+        function showError(message) {
+            document.getElementById('loading').classList.add('hidden');
+            document.getElementById('results').classList.add('hidden');
+            document.getElementById('error').classList.remove('hidden');
+            document.getElementById('error').textContent = message;
+        }
+
+        function copyToClipboard(id, event) {
+            const text = document.getElementById(id).textContent;
+            const button = event.target;
+
+            navigator.clipboard.writeText(text).then(() => {
+                // Show feedback
+                const originalText = button.textContent;
+                button.textContent = 'Copied! ✓';
+                button.classList.add('bg-green-100', 'text-green-700');
+                button.classList.remove('bg-blue-100', 'text-blue-700');
+
+                setTimeout(() => {
+                    button.textContent = originalText;
+                    button.classList.remove('bg-green-100', 'text-green-700');
+                    button.classList.add('bg-blue-100', 'text-blue-700');
+                }, 2000);
+            }).catch(err => {
+                console.error('Failed to copy:', err);
+                showError('Failed to copy to clipboard');
+            });
+        }
+
+        // Allow Enter key to submit
+        document.getElementById('urlInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                repurpose();
+            }
+        });
+    </script>
+</body>
+</html>
+

@@ -1,0 +1,58 @@
+====================================================================
+BLOG TO SOCIAL MEDIA CONVERTER - HOW TO RUN
+====================================================================
+
+STEP 1: Test the Backend Pipeline
+----------------------------------
+1. Activate virtual environment:
+   .venv\Scripts\Activate.ps1
+
+2. Run the example:
+   python examples/blog_to_social_media_example.py
+
+
+STEP 2: Run with Frontend (Optional)
+-------------------------------------
+1. Install Flask dependencies:
+   pip install flask flask-cors
+
+2. Start the Flask API:
+   python api/app.py
+
+3. Open frontend in browser:
+   - Navigate to: frontend/index.html
+   - Or open directly in browser (double-click file)
+   - Enter a blog URL and click "Convert to Social Media"
+
+
+WHAT WAS CREATED:
+-----------------
+- Pipeline: my_project/blog_to_social_media/blog_to_social_media.plx
+- Web Fetcher: my_project/blog_to_social_media/blog_to_social_media_funcs.py
+- Example Script: examples/blog_to_social_media_example.py
+- Frontend: frontend/index.html
+- API: api/app.py
+
+
+CONFIGURATION:
+--------------
+- Backend: BlackBoxAI (configured)
+- Model: claude-4-sonnet
+- API Key: Already set in .pipelex/inference/backends.toml
+
+
+TROUBLESHOOTING:
+----------------
+- If you get "Function not found": Make sure to import the funcs module
+- If Flask errors: Run "pip install flask flask-cors"
+- If venv not found: Create new venv with Python 3.13
+
+
+PIPELINE FLOW:
+--------------
+URL -> Fetch HTML -> Extract Article -> Generate (Twitter/LinkedIn/Email) -> JSON Output
+
+
+That's it! Your content repurposer is ready to use!
+====================================================================
+

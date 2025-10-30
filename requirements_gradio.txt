@@ -1,0 +1,4 @@
+# Gradio UI Requirements for Content Repurposer
+# Install with: pip install -r requirements_gradio.txt
+
+gradio>=4.0.0
